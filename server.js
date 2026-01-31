@@ -25,6 +25,6 @@ io.on('connection', (socket) => {
     });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, () => {
     console.log(`Servidor de Shen Shuken activo en puerto ${PORT}`);
 });
