@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ajedrez Pro - Gran Salón</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark: #2c3e50;
+            --wood: #8b6f47;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cinzel', serif, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c3e50 100%);
+            color: white;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* ===== LOGIN OVERLAY ===== */
+        #login-overlay {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: radial-gradient(circle, rgba(212,175,55,0.1) 0%, transparent 70%);
+        }
+
+        .login-box {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, #8b6f47, #6b5839);
+            border: 3px solid var(--gold);
+            border-radius: 10px;
+        }
+
+        .login-box h1 {
+            font-size: 2.5em;
+            color: var(--gold);
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(212,175,55,0.5);
+        }
+
+        .login-box input {
+            padding: 12px 20px;
+            border-radius: 5px;
+            border: 2px solid var(--gold);
+            background: rgba(255,255,255,0.95);
+            color: #333;
+            font-size: 1.1em;
+            margin: 10px;
+            min-width: 300px;
+            text-align: center;
+        }
+
+        /* ===== LOBBY SCREEN ===== */
+        #lobby-screen {
+            display: none;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #8b6f47, #6b5839);
+            border-radius: 10px;
+            margin: 20px;
+        }
+
+        #lobby-screen h1 {
+            text-align: center;
+            font-size: 2.5em;
+            color: var(--gold);
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(212,175,55,0.5);
+        }
+
+        .lobby-layout {
+            display: flex;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .lobby-side {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .lobby-main {
+            flex: 2;
+            background: #e3c191;
+            border: 2px solid #b8915e;
+            padding: 20px;
+            color: #4a3219;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+
+        .parchment {
+            background: #e3c191;
+            border: 2px solid #b8915e;
+            padding: 20px;
+            color: #4a3219;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+
+        .user-profile h2 {
+            color: #8b4513;
+            margin-bottom: 10px;
+        }
+
+        .user-profile p {
+            font-size: 1.1em;
+            color: #5a3a1a;
+        }
+
+        .matchmaking-box h3 {
+            color: #8b4513;
+            margin-bottom: 15px;
+        }
+
+        .elo-selector {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+
+        .btn-elo {
+            flex: 1;
+            padding: 8px 15px;
+            background: linear-gradient(135deg, var(--gold), #c19a1b);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85em;
+            transition: all 0.3s;
+        }
+
+        .btn-elo:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212,175,55,0.5);
+        }
+
+        .btn-elo.active {
+            background: var(--gold);
+            color: #1a1a1a;
+        }
+
+        .puzzle-btn {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #555 !important;
+        }
+
+        .lobby-main h3 {
+            color: #8b4513;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #b8915e;
+            padding-bottom: 10px;
+        }
+
+        .ranking-list {
+            list-style: none;
+        }
+
+        .ranking-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #c9a961;
+            color: #4a3219;
+        }
+
+        .lobby-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .lobby-actions button {
+            flex: 1;
+            padding: 15px;
+        }
+
+        /* ===== GAME SCREEN ===== */
+        #game-screen {
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .main-layout {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 40px;
+            height: 90vh;
+        }
+
+        .board-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-tag {
+            background: rgba(0, 0, 0, 0.7);
+            color: var(--gold);
+            padding: 10px 20px;
+            border-radius: 5px;
+            border-left: 4px solid var(--gold);
+            width: 100%;
+            font-size: 1em;
+            font-family: 'Cinzel', serif;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timer {
+            background: #000;
+            color: #0f0;
+            padding: 4px 12px;
+            font-family: 'Courier New', monospace;
+            border: 1px solid var(--gold);
+            font-weight: bold;
+        }
+
+        #myBoard {
+            width: 70vh;
+            max-width: 600px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            border: 3px solid var(--gold);
+            border-radius: 5px;
+        }
+
+        .info-section {
+            width: 350px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: linear-gradient(135deg, var(--wood), #6b5839);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid var(--gold);
+        }
+
+        #chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        #chat-messages div {
+            margin: 5px 0;
+            padding: 5px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 5px;
+        }
+
+        #game-chat-input {
+            flex-grow: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+
+        /* BUTTONS */
+        .btn-rpg {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--gold), #c19a1b);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.95em;
+            transition: all 0.3s;
+            font-family: 'Cinzel', serif;
+        }
+
+        .btn-rpg:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212,175,55,0.5);
+        }
+
+        .btn-rpg:active {
+            transform: translateY(0);
+        }
+
+        .btn-rpg:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1200px) {
+            .main-layout {
+                flex-direction: column;
+                gap: 20px;
+                align-items: center;
+            }
+
+            .info-section {
+                width: 90%;
+                max-width: 400px;
+            }
+
+            #myBoard {
+                width: 60vh;
+            }
+
+            .lobby-layout {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        
+        <!-- LOGIN OVERLAY -->
+        <div id="login-overlay">
+            <div class="login-box">
+                <h1>BIENVENIDO GUERRERO</h1>
+                <input type="text" id="login-username" placeholder="Tu nombre...">
+                <button class="btn-rpg" onclick="enterLobby()">Entrar al Salón</button>
+            </div>
+        </div>
+
+        <!-- LOBBY SCREEN -->
+        <div id="lobby-screen" style="display:none;">
+            <h1>⚔️ GRAN SALÓN DE AJEDREZ ⚔️</h1>
+            
+            <div class="lobby-layout">
+                <div class="lobby-side">
+                    <div class="parchment user-profile">
+                        <h2 id="lobby-display-name">---</h2>
+                        <p>Elo: <span id="my-elo">1200</span></p>
+                    </div>
+                    
+                    <div class="parchment matchmaking">
+                        <h3>🤖 DESAFÍOS vs MOTOR</h3>
+                        <div class="bot-list">
+                            <button class="btn-bot" onclick="challengeBot(1)">
+                                <span class="bot-rank">Escudero</span> (Nivel 1)
+                            </button>
+                            <button class="btn-bot" onclick="challengeBot(10)">
+                                <span class="bot-rank">Caballero</span> (Nivel 10)
+                            </button>
+                            <button class="btn-bot" onclick="challengeBot(20)">
+                                <span class="bot-rank">Rey Stockfish</span> (Nivel 20)
+                            </button>
+                        </div>
+                        <hr>
+                        <button class="btn-rpg" onclick="createRoom()">Crear Sala Privada</button>
+                        <button class="btn-rpg" onclick="joinRoomPrompt()">Unirse con Código</button>
+                    </div>
+
+                    <button class="btn-rpg puzzle-btn" disabled title="Próximamente">🧩 ACERTIJOS</button>
+                </div>
+
+                <div class="lobby-main">
+                    <h3>🏆 TOP RANKING</h3>
+                    <ul id="ranking-list" class="ranking-list">
+                        <li><span>1. Maestro del Ajedrez</span> <span>2800</span></li>
+                        <li><span>2. Gran Estratega</span> <span>2450</span></li>
+                        <li><span>3. Aprendiz Valiente</span> <span>1200</span></li>
+                        <li><span>4. Caballero Errante</span> <span>1100</span></li>
+                        <li><span>5. Novicio del Tablero</span> <span>900</span></li>
+                    </ul>
+                    
+                    <div class="lobby-actions">
+                        <button class="btn-rpg" onclick="createRoom()">📜 Crear Sala</button>
+                        <button class="btn-rpg" onclick="joinRoomPrompt()">🔗 Unirse</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game-screen" style="display:none;">
+            <button class="exit-game-btn" onclick="exitToLobby()" title="Abandonar partida">✕</button>
+            <div class="main-layout">
+                <div class="board-section">
+                    <div class="player-tag">
+                        <div style="flex: 1;">
+                            <span id="opp-name">Oponente</span>
+                            <span id="thinking-indicator" style="display:none; margin-left:10px; color: #ffeb3b; font-size: 0.8em; font-style: italic;">(IA pensando...)</span>
+                        </div>
+                        <span id="opp-timer" class="timer">10:00</span>
+                    </div>
+                    
+                    <div id="myBoard"></div>
+                    
+                    <div class="player-tag">
+                        <span id="me-name">Tú</span>
+                        <span id="me-timer" class="timer">10:00</span>
+                    </div>
+                    
+                    <div id="game-status" style="text-align:center; color: var(--gold); margin-top: 10px; font-size: 1.1em; font-family: 'Cinzel', serif;">Conectando...</div>
+                </div>
+
+                <div class="info-section">
+                    <div class="status-box parchment">
+                        <h3 id="gameStatus">Esperando rival...</h3>
+                        <div id="roomDisplay" class="room-code">CÓDIGO: ----</div>
+                    </div>
+                    <div id="chat-messages" class="parchment"></div>
+                    <div class="chat-input-area">
+                        <input type="text" id="game-chat-input" placeholder="Escribe...">
+                        <button class="btn-rpg" style="padding:8px 12px;" onclick="sendMessage()">➤</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="client.js"></script>
+</body>
+</html>
